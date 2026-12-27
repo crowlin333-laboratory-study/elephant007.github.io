@@ -179,19 +179,24 @@
     </div>
   </main>
 
-  <!-- MODAL / LIGHTBOX -->
-  <div id="portfolio-modal" class="modal-overlay">
+  <!-- MODAL / LIGHTBOX FULL-SCREEN -->
+  <div id="portfolio-modal" class="modal-overlay" aria-hidden="true">
     <div class="modal-content">
       <button class="modal-close" id="modal-close" aria-label="Cerrar">&times;</button>
 
       <div class="modal-body">
         <div class="modal-gallery">
-          <div class="modal-img-container">
-            <img id="modal-img" src="" alt="Detalle del proyecto">
+          <div class="modal-img-container" id="modal-img-container">
+            <img id="modal-img" src="" alt="Detalle del proyecto" draggable="false">
           </div>
           <div class="modal-nav">
             <button id="prev-btn">&larr; Anterior</button>
             <span id="modal-counter">1 / 1</span>
+            <div class="modal-tools">
+              <button type="button" class="modal-tool-btn" id="zoom-btn">Zoom 2x</button>
+              <button type="button" class="modal-tool-btn" id="fullscreen-btn">Full</button>
+              <a id="modal-raw-link" class="modal-tool-btn" target="_blank" rel="noopener noreferrer">Abrir</a>
+            </div>
             <button id="next-btn">Siguiente &rarr;</button>
           </div>
         </div>
@@ -350,6 +355,7 @@
 
     const modal = document.getElementById('portfolio-modal');
     const modalClose = document.getElementById('modal-close');
+    const modalImgContainer = document.getElementById('modal-img-container');
     const modalImg = document.getElementById('modal-img');
     const modalBadge = document.getElementById('modal-badge');
     const modalTitle = document.getElementById('modal-title');
@@ -358,72 +364,147 @@
     const modalCounter = document.getElementById('modal-counter');
     const prevBtn = document.getElementById('prev-btn');
     const nextBtn = document.getElementById('next-btn');
+    const zoomBtn = document.getElementById('zoom-btn');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const rawLink = document.getElementById('modal-raw-link');
 
     let currentProjectImages = [];
     let currentImageIndex = 0;
+    let zoomScale = 1, panX = 0, panY = 0;
+    let isDragging = false, startX = 0, startY = 0, touchStartX = 0;
+
+    function applyZoom() {
+      modalImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+      modalImgContainer.classList.toggle('is-zoomed', zoomScale > 1);
+      zoomBtn.textContent = zoomScale > 1 ? 'Reset 1x' : 'Zoom 2x';
+    }
+
+    function resetZoom() {
+      zoomScale = 1; panX = 0; panY = 0;
+      applyZoom();
+    }
 
     portfolioCards.forEach(card => {
       card.addEventListener('click', () => {
         const projectId = card.getAttribute('data-project');
         const data = projectsData[projectId];
+        if (!data) return;
 
-        if (data) {
-          modalBadge.textContent = data.badge;
-          modalTitle.textContent = data.title;
-          modalDesc.textContent = data.desc;
+        modalBadge.textContent = data.badge;
+        modalTitle.textContent = data.title;
+        modalDesc.textContent = data.desc;
 
-          if (modalWhatsappLink) {
-            const msg = encodeURIComponent(`Hola José Luis, me interesa un proyecto similar a "${data.title}".`);
-            modalWhatsappLink.href = `https://wa.me/525560681662?text=${msg}`;
-          }
-
-          if (projectId === 'textil' || projectId === 'packshot') {
-            modal.classList.add('is-product-retouch');
-          } else {
-            modal.classList.remove('is-product-retouch');
-          }
-
-          modalSpecsList.innerHTML = data.specs.map(s => `<li>${s}</li>`).join('');
-          currentProjectImages = data.images;
-          currentImageIndex = 0;
-          updateModalImage();
-
-          modal.classList.add('active');
-          document.body.style.overflow = 'hidden';
+        if (modalWhatsappLink) {
+          const msg = encodeURIComponent(`Hola José Luis, me interesa un proyecto similar a "${data.title}".`);
+          modalWhatsappLink.href = `https://wa.me/525560681662?text=${msg}`;
         }
+
+        modal.classList.toggle('is-product-retouch', projectId === 'textil' || projectId === 'packshot');
+        modalSpecsList.innerHTML = data.specs.map(s => `<li>${s}</li>`).join('');
+        currentProjectImages = data.images;
+        currentImageIndex = 0;
+        updateModalImage();
+
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
       });
     });
 
     function updateModalImage() {
-      if (currentProjectImages.length > 0) {
-        modalImg.src = currentProjectImages[currentImageIndex];
-        modalCounter.textContent = `${currentImageIndex + 1} / ${currentProjectImages.length}`;
-      }
+      if (!currentProjectImages.length) return;
+      const src = currentProjectImages[currentImageIndex];
+      resetZoom();
+      modalImg.classList.remove('is-loaded');
+      modalImg.onload = () => modalImg.classList.add('is-loaded');
+      modalImg.src = src;
+      modalImg.alt = `${modalTitle.textContent} (${currentImageIndex + 1})`;
+      rawLink.href = src;
+      modalCounter.textContent = `${currentImageIndex + 1} / ${currentProjectImages.length}`;
+
       const showNav = currentProjectImages.length > 1;
       prevBtn.style.display = showNav ? 'inline-block' : 'none';
       nextBtn.style.display = showNav ? 'inline-block' : 'none';
     }
 
-    prevBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      currentImageIndex = (currentImageIndex - 1 + currentProjectImages.length) % currentProjectImages.length;
+    function stepSlide(dir) {
+      if (!currentProjectImages.length) return;
+      currentImageIndex = (currentImageIndex + dir + currentProjectImages.length) % currentProjectImages.length;
       updateModalImage();
+    }
+
+    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepSlide(-1); });
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepSlide(1); });
+
+    zoomBtn.addEventListener('click', () => {
+      zoomScale = zoomScale > 1 ? 1 : 2;
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      applyZoom();
     });
 
-    nextBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      currentImageIndex = (currentImageIndex + 1) % currentProjectImages.length;
-      updateModalImage();
+    fullscreenBtn.addEventListener('click', async () => {
+      modal.classList.toggle('is-fullscreen');
+      try {
+        if (modal.classList.contains('is-fullscreen') && modal.requestFullscreen) {
+          await modal.requestFullscreen();
+        } else if (!modal.classList.contains('is-fullscreen') && document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    });
+
+    modalImgContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomScale = Math.min(3.5, Math.max(1, Number((zoomScale + (e.deltaY < 0 ? 0.25 : -0.25)).toFixed(2))));
+      if (zoomScale === 1) { panX = 0; panY = 0; }
+      applyZoom();
+    }, { passive: false });
+
+    modalImgContainer.addEventListener('pointerdown', (e) => {
+      if (zoomScale <= 1) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      modalImgContainer.setPointerCapture(e.pointerId);
+    });
+
+    modalImgContainer.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyZoom();
+    });
+
+    modalImgContainer.addEventListener('pointerup', () => setTimeout(() => { isDragging = false; }, 0));
+
+    modalImgContainer.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    modalImgContainer.addEventListener('touchend', (e) => {
+      if (zoomScale > 1) return;
+      const delta = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(delta) > 45) stepSlide(delta < 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('active')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowLeft') stepSlide(-1);
+      if (e.key === 'ArrowRight') stepSlide(1);
     });
 
     modalClose.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
     function closeModal() {
-      modal.classList.remove('active');
+      modal.classList.remove('active', 'is-fullscreen');
+      modal.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = 'auto';
+      resetZoom();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
     }
   </script>
 
