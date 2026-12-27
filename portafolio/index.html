@@ -33,6 +33,10 @@
         <i data-lucide="camera"></i>
         <span>Deportiva</span>
       </a>
+      <a href="#iconos" class="dock-btn" data-nav="iconos">
+        <i data-lucide="award"></i>
+        <span>Íconos</span>
+      </a>
       <a href="#producto" class="dock-btn" data-nav="producto">
         <i data-lucide="shopping-bag"></i>
         <span>Retoque</span>
@@ -46,10 +50,11 @@
 
   <!-- SECCIÓN PORTAFOLIO -->
   <main class="portfolio-container">
-    
+
     <!-- BARRA DE FILTROS -->
     <div class="filter-bar">
       <button class="filter-btn active" data-filter="deportes">Fotografía Deportiva</button>
+      <button class="filter-btn" data-filter="iconos">Íconos del Pelotón</button>
       <button class="filter-btn" data-filter="producto">Retoque de Producto</button>
       <button class="filter-btn" data-filter="corporativo">Foto Corporativa</button>
     </div>
@@ -113,6 +118,18 @@
         </div>
       </article>
 
+      <!-- ÍCONOS DEL PELOTÓN -->
+      <article class="portfolio-card" data-category="iconos" data-project="leyendas-ruta">
+        <div class="card-image">
+          <img src="../iconos/rigo-uran.jpg" alt="Leyendas en Ruta — Rigoberto Urán, Peter Sagan, Tom Dumoulin y Alberto Contador">
+          <span class="card-badge">Íconos</span>
+        </div>
+        <div class="card-info">
+          <h3>Leyendas en Ruta — Archivo Pro</h3>
+          <p>Rigoberto Urán, Peter Sagan, Tom Dumoulin y Alberto Contador en cobertura.</p>
+        </div>
+      </article>
+
       <!-- RETOQUE DE PRODUCTO -->
       <article class="portfolio-card" data-category="producto" data-project="textil">
         <div class="card-image">
@@ -166,7 +183,7 @@
   <div id="portfolio-modal" class="modal-overlay">
     <div class="modal-content">
       <button class="modal-close" id="modal-close" aria-label="Cerrar">&times;</button>
-      
+
       <div class="modal-body">
         <div class="modal-gallery">
           <div class="modal-img-container">
@@ -184,7 +201,7 @@
             <span id="modal-badge" class="card-badge">Deportiva</span>
             <h2 id="modal-title">Título del Proyecto</h2>
             <p id="modal-desc">Descripción extendida...</p>
-            
+
             <div class="modal-specs">
               <h4>Especificaciones Técnicas</h4>
               <ul id="modal-specs-list"></ul>
@@ -254,6 +271,23 @@
           "<strong>Equipo:</strong> Cámara DSLR con telefoto y drone DJI para planos generales de salida y pelotón."
         ]
       },
+      "leyendas-ruta": {
+        badge: "Íconos",
+        title: "Leyendas en Ruta — Archivo Pro",
+        desc: "Selección editorial de cobertura y archivo fotográfico con figuras emblemáticas del ciclismo mundial: Rigoberto Urán, Peter Sagan, Tom Dumoulin y Alberto Contador.",
+        images: [
+          "../iconos/rigo-uran.jpg",
+          "../iconos/peter-sagan.jpg",
+          "../iconos/tom-dumoulin.jpg",
+          "../iconos/alberto-contador.jpg"
+        ],
+        specs: [
+          "<strong>Rigoberto Urán:</strong> Carisma y presencia en cobertura de ruta.",
+          "<strong>Peter Sagan:</strong> Captura de acción y espectáculo en pelotón.",
+          "<strong>Tom Dumoulin:</strong> Precisión y potencia en alta exigencia.",
+          "<strong>Alberto Contador:</strong> Legado de grandes vueltas en el lente."
+        ]
+      },
       textil: {
         badge: "Retoque",
         title: "Postproducción Textil & Lookbook",
@@ -296,6 +330,7 @@
     const filterButtons = document.querySelectorAll('.filter-btn');
     const dockNavButtons = document.querySelectorAll('.dock-btn[data-nav]');
     const portfolioCards = document.querySelectorAll('.portfolio-card');
+    const modalWhatsappLink = document.getElementById('modal-whatsapp-link');
 
     function filterCategory(category) {
       filterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === category));
@@ -336,6 +371,11 @@
           modalBadge.textContent = data.badge;
           modalTitle.textContent = data.title;
           modalDesc.textContent = data.desc;
+
+          if (modalWhatsappLink) {
+            const msg = encodeURIComponent(`Hola José Luis, me interesa un proyecto similar a "${data.title}".`);
+            modalWhatsappLink.href = `https://wa.me/525560681662?text=${msg}`;
+          }
 
           if (projectId === 'textil' || projectId === 'packshot') {
             modal.classList.add('is-product-retouch');
